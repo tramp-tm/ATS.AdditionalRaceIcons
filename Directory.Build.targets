@@ -1,0 +1,15 @@
+<Project>
+    <!-- Game-specific validation must not affect the standalone test project or NuGet restore. -->
+    <Target Name="ValidateGamePaths" BeforeTargets="ResolveAssemblyReferences"
+            Condition="'$(RequiresGameAssemblies)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+        <Error Condition="'$(GameManagedPath)' == ''"
+               Text="Configure StormPath (or GameManagedPath) in Local.props; copy Local.props.example to get started."/>
+        <Error Condition="'$(ATSApiPath)' == ''"
+               Text="Configure StormPath, BepInExPath or ATSApiPath in Local.props."/>
+        <ItemGroup>
+            <RequiredGameAssembly Include="@(Reference)" Condition="'%(Reference.GameAssembly)' == 'true'"/>
+        </ItemGroup>
+        <Error Condition="!Exists('%(RequiredGameAssembly.Identity)')"
+               Text="Missing required game/API assembly: %(RequiredGameAssembly.Identity). Check GameManagedPath and ATSApiPath in Local.props and install the required dependencies."/>
+    </Target>
+</Project>

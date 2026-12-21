@@ -5,6 +5,7 @@ bin/
 .vs/
 .vscode/
 *.user
+/Local.props
 build/
 
 

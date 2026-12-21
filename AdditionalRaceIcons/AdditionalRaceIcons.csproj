@@ -4,81 +4,67 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <AssemblyName>AdditionalRaceIcons</AssemblyName>
         <Description>Change Icon By gender</Description>
-        <Version>1.1.0</Version>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <LangVersion>latest</LangVersion>
-        <StormPath>/home/tramp/SteamLibraryExt4/steamapps/common/Against the Storm</StormPath>
-        <BepInExPath>/home/tramp/SteamLibraryExt4/steamapps/common/Against the Storm/BepInEx</BepInExPath>
+        <!-- Thunderstore manifest is the single release-version source. PluginInfoProps uses Version. -->
+        <_PluginManifest>$([System.IO.File]::ReadAllText($(MSBuildProjectDirectory)/manifest.json))</_PluginManifest>
+        <_ManifestVersion>$([System.Text.RegularExpressions.Regex]::Match($(_PluginManifest), `&quot;version_number&quot;\s*:\s*&quot;([^&quot;]*)&quot;`).Groups[1].Value)</_ManifestVersion>
+        <Version>$(_ManifestVersion)</Version>
+        <AssemblyVersion>$(Version).0</AssemblyVersion>
+        <FileVersion>$(AssemblyVersion)</FileVersion>
+        <!-- Publicizer enables unsafe internally; plugin source does not require it. -->
+        <LangVersion>7.3</LangVersion>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <RestoreLockedMode Condition="'$(RestoreLockedMode)' == ''">true</RestoreLockedMode>
+        <RequiresGameAssemblies>true</RequiresGameAssemblies>
     </PropertyGroup>
 
 
     <ItemGroup>
-        <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all">
-            <PrivateAssets>all</PrivateAssets>
-        </PackageReference>
-        <PackageReference Include="BepInEx.Core" Version="5.*">
-            <PrivateAssets>all</PrivateAssets>
-        </PackageReference>
-        <PackageReference Include="BepInEx.PluginInfoProps" Version="1.*">
-            <PrivateAssets>all</PrivateAssets>
-        </PackageReference>
-        <PackageReference Include="UnityEngine.Modules" Version="2021.3.15" IncludeAssets="compile">
-            <PrivateAssets>all</PrivateAssets>
-        </PackageReference>
+        <!-- Build tools are private; runtime assemblies are supplied by BepInEx/the game. -->
+        <PackageReference Include="BepInEx.Analyzers" Version="1.0.8" PrivateAssets="all"/>
+        <PackageReference Include="BepInEx.Core" Version="5.4.21" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="BepInEx.PluginInfoProps" Version="1.1.0" PrivateAssets="all"/>
+        <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.0">
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-            <PrivateAssets>all</PrivateAssets>
-        </PackageReference>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/Assembly-CSharp.dll" Publicize="true" private="false"/>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/Newtonsoft.Json.dll" Publicize="false" private="false"/>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/Sirenix.Serialization.dll" Publicize="false" private="false"/>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/UniTask.dll" Publicize="false" private="false"/>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/Unity.TextMeshPro.dll" Publicize="false" private="false"/>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/UnityEngine.UI.dll" Publicize="false" private="false"/>
-        <Reference Include="$(StormPath)/Against the Storm_Data/Managed/Unity.InputSystem.dll" Publicize="false" private="false"/>
-        <Reference Include="$(BepInExPath)/plugins/ATS_API_Devs-API/API.dll" Publicize="false" private="false"/>
+        <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3"
+                          IncludeAssets="build; contentfiles; analyzers; buildtransitive" PrivateAssets="all"/>
+        <Reference Include="$(GameManagedPath)/Assembly-CSharp.dll" GameAssembly="true" Publicize="true" private="false"/>
+        <!-- RaceModel inherits SerializedScriptableObject from Sirenix. -->
+        <Reference Include="$(GameManagedPath)/Sirenix.Serialization.dll" GameAssembly="true" Publicize="false" private="false"/>
+        <Reference Include="$(GameManagedPath)/UnityEngine.UI.dll" GameAssembly="true" Publicize="false" private="false"/>
+        <Reference Include="$(ATSApiPath)" GameAssembly="true" Publicize="false" private="false"/>
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="Assets\*.*">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Update="Assets\ats_examplemod.manifest">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Update="Assets\ats_examplemod">
+        <None Update="Assets/*.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>
 
-    <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
-        <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.2" PrivateAssets="all"/>
-    </ItemGroup>
+    <Target Name="ValidatePluginIdentity" BeforeTargets="PrepareForBuild;Package;Deploy">
+        <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($(_ManifestVersion), `^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$`))"
+               Text="manifest.json version_number must be a three-part numeric release version (major.minor.patch)."/>
+        <Error Condition="&apos;$(Version)&apos; != &apos;$(_ManifestVersion)&apos; Or &apos;$(AssemblyVersion)&apos; != &apos;$(Version).0&apos; Or &apos;$(FileVersion)&apos; != &apos;$(Version).0&apos;"
+               Text="Plugin version overrides must match manifest.json; change version_number instead."/>
+    </Target>
 
-    <Target Name="Deploy" AfterTargets="Build">
+    <Target Name="Package" AfterTargets="Build">
         <ItemGroup>
-            <Assembly Include="$(OutputPath)\$(AssemblyName).dll"/>
-            <Assets Include="$(OutputPath)\Assets\*.*"/>
+            <PackageAssets Include="$(MSBuildProjectDirectory)/Assets/*.png"/>
         </ItemGroup>
 
-        <!-- Create a folder with all the .dlls and files to easily uplaod to thunderstore -->
-        <Copy SourceFiles="@(Assembly)" DestinationFolder="$(OutputPath)\ThunderStore\"/>
-        <Copy SourceFiles="@(Assets)" DestinationFolder="$(OutputPath)\ThunderStore\plugins\Assets"/>
-        <Copy SourceFiles="manifest.json" DestinationFolder="$(OutputPath)\ThunderStore\" />
+        <!-- Regenerate staging so the old root DLL / plugins/Assets layout cannot survive. -->
+        <RemoveDir Directories="$(TargetDir)ThunderStore"/>
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TargetDir)ThunderStore/plugins/$(AssemblyName)"/>
+        <Copy SourceFiles="@(PackageAssets)" DestinationFolder="$(TargetDir)ThunderStore/plugins/$(AssemblyName)/Assets"/>
+        <Copy SourceFiles="$(MSBuildProjectDirectory)/manifest.json" DestinationFolder="$(TargetDir)ThunderStore"/>
+    </Target>
 
-        <ItemGroup>
-            <_CopyItems Include="$(OutputPath)\ThunderStore\plugins\**\*.*"/>
-        </ItemGroup>
+    <Target Name="Deploy" AfterTargets="Package" Condition="'$(DeployToGame)' != 'false'">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExPath)/plugins/$(AssemblyName)"/>
+        <Copy SourceFiles="@(PackageAssets)" DestinationFolder="$(BepInExPath)/plugins/$(AssemblyName)/Assets"/>
+        <Copy SourceFiles="$(MSBuildProjectDirectory)/manifest.json" DestinationFolder="$(BepInExPath)/plugins/$(AssemblyName)"/>
 
-        <!-- Create a thunderstore folders to AgainstTheStorm game folder -->
-        <Copy SourceFiles="@(_CopyItems)" DestinationFolder="$(BepInExPath)\plugins\$(AssemblyName)\%(RecursiveDir)"/>
-        <Copy SourceFiles="@(Assembly)" DestinationFolder="$(BepInExPath)\plugins\$(AssemblyName)\"/>
-        <Copy SourceFiles="manifest.json" DestinationFolder="$(BepInExPath)\plugins\$(AssemblyName)\" />
-
-        <!-- Run Against The Storm -->
-        <!--         <Exec Command='call "$(StormPath)/Against The Storm.exe"' IgnoreExitCode="true"/>-->
     </Target>
 </Project>
