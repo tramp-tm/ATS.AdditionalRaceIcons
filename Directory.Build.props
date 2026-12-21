@@ -1,0 +1,11 @@
+<Project>
+    <PropertyGroup>
+        <LocalPropsFile Condition="'$(LocalPropsFile)' == ''">$(MSBuildThisFileDirectory)Local.props</LocalPropsFile>
+    </PropertyGroup>
+    <Import Project="$(LocalPropsFile)" Condition="Exists('$(LocalPropsFile)')"/>
+    <PropertyGroup>
+        <BepInExPath Condition="'$(BepInExPath)' == '' and '$(StormPath)' != ''">$(StormPath)/BepInEx</BepInExPath>
+        <GameManagedPath Condition="'$(GameManagedPath)' == '' and '$(StormPath)' != ''">$(StormPath)/Against the Storm_Data/Managed</GameManagedPath>
+        <ATSApiPath Condition="'$(ATSApiPath)' == '' and '$(BepInExPath)' != ''">$(BepInExPath)/plugins/ATS_API_Devs-API/API.dll</ATSApiPath>
+    </PropertyGroup>
+</Project>
